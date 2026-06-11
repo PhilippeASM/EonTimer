@@ -12,6 +12,7 @@ import { Gen4Panel } from './components/Gen4Panel';
 import { Gen3Panel } from './components/Gen3Panel';
 import { CustomPanel } from './components/CustomPanel';
 import { SettingsDialog } from './components/SettingsDialog';
+import { buildExportedState } from './utils/exportState';
 import './App.css';
 
 const TAB_LABELS = ['Gen 5', 'Gen 4', 'Gen 3', 'Custom'];
@@ -93,6 +94,26 @@ export default function App() {
     ref?.reset();
     setTimeout(updatePhases, 0);
   }, [running, currentRef, updatePhases]);
+
+  const handleExport = useCallback(async () => {
+    const state = buildExportedState(useSettingsStore.getState());
+    if (!state) {
+      setStatusMessage('Export: only Gen 3 / Custom tabs are supported.');
+      setTimeout(() => setStatusMessage('Ready'), 4000);
+      return;
+    }
+    const payload = JSON.stringify(state);
+    try {
+      await navigator.clipboard.writeText(payload);
+      setStatusMessage('Exported to clipboard — paste into hunt set-eontimer --from-json.');
+    } catch {
+      // Clipboard API unavailable (e.g. insecure context) — surface the payload instead.
+      prompt('Clipboard unavailable — copy manually:', payload);
+      setStatusMessage('Ready');
+      return;
+    }
+    setTimeout(() => setStatusMessage('Ready'), 4000);
+  }, []);
 
   const handleToggle = useCallback(() => {
     if (overlayMode && !running) {
@@ -266,6 +287,13 @@ export default function App() {
             title="Reset Timer (F5)"
           >
             ↺
+          </button>
+          <button
+            className="btn btn-icon"
+            onClick={handleExport}
+            title="Export timer state to clipboard (JSON, schema 1)"
+          >
+            ⧉
           </button>
           <button
             className="btn btn-update"
